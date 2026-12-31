@@ -12,6 +12,8 @@ Module.register("MMM-OpenSky-ListsPage", {
 
   start() {
     this.bySource = new Map();   // list provider → lists
+    this.reordering = false;
+    this.upcomingOpen = new Set();   // list keys whose "Scheduled" section is expanded
   },
 
   getDom() {
@@ -21,10 +23,21 @@ Module.register("MMM-OpenSky-ListsPage", {
       this.root.innerHTML = `
         <header class="lp-head">
           <span class="lp-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Lists</span>
+          <span class="lp-head-actions">
+            <button type="button" class="lp-reorder" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16l-4-4 4-4M3 12h18M17 8l4 4-4 4"/></svg><span>Reorder</span></button>
+            <button type="button" class="lp-new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>New list</span></button>
+          </span>
         </header>
         <div class="lp-columns"></div>
-        <div class="lp-none" hidden>No lists yet. Go to <b>Settings</b> → <b>Set up from your phone</b> and add a list.</div>`;
+        <div class="lp-none" hidden>No lists yet. Tap <b>New list</b> to create one, or go to <b>Settings</b> → <b>Set up from your phone</b>.</div>`;
       this.root.style.setProperty("--lp-columns", this.config.columns);
+      this.root.querySelector(".lp-reorder").onclick = () => {
+        this.reordering = !this.reordering;
+        this.render();
+      };
+      this.root.querySelector(".lp-new").onclick = () => {
+        this.sendNotification("OPENSKY_LIST_CREATE", { source: "opensky" });
+      };
     }
     this.render();
     return this.root;
@@ -36,13 +49,34 @@ Module.register("MMM-OpenSky-ListsPage", {
       this.render();
     } else if (n === "DOM_OBJECTS_CREATED") {
       this.sendNotification("OPENSKY_LISTS_REFRESH");
+    } else if (n === "PAGE_CHANGED" || n === "OPENSKY_IDLE_RESET") {
+      if (this.reordering) { this.reordering = false; this.render(); }
     }
   },
 
   resume() { this.sendNotification("OPENSKY_LISTS_REFRESH"); },
 
+  moveList(lists, idx, delta) {
+    const nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= lists.length) return;
+    const next = lists.slice();
+    const [item] = next.splice(idx, 1);
+    next.splice(nextIdx, 0, item);
+    this.bySource.set("opensky", next);
+    this.render();
+    this.sendNotification("OPENSKY_LISTS_REORDER", { source: "opensky", order: next.map((l) => l.id) });
+  },
+
   render() {
     if (!this.root) return;
+    const osLists = this.bySource.get("opensky") || [];
+    const canReorder = osLists.length > 1;
+    if (!canReorder && this.reordering) this.reordering = false;
+    const reorderBtn = this.root.querySelector(".lp-reorder");
+    reorderBtn.hidden = !canReorder;
+    reorderBtn.classList.toggle("is-on", this.reordering);
+    reorderBtn.querySelector("span").textContent = this.reordering ? "Done" : "Reorder";
+
     const all = [...this.bySource.entries()].flatMap(([source, lists]) => lists.map((l) => ({ ...l, source })));
     const cols = this.root.querySelector(".lp-columns");
     // keep each column's scroll position across updates (a check-off redraws the lists)
@@ -51,12 +85,29 @@ Module.register("MMM-OpenSky-ListsPage", {
     this.root.querySelector(".lp-none").hidden = all.length > 0;
     all.forEach((list, idx) => {
       const send = (n, extra) => this.sendNotification(n, { source: list.source, listId: list.id, ...extra });
+      const osIdx = this.reordering && list.source === "opensky" ? osLists.findIndex((l) => l.id === list.id) : -1;
+      const reorder = osIdx >= 0 ? {
+        canLeft: osIdx > 0,
+        canRight: osIdx < osLists.length - 1,
+        move: (delta) => this.moveList(osLists, osIdx, delta)
+      } : null;
+      const key = `${list.source}/${list.id}`;
       const col = window.OpenSkyListColumn.render(list, {
         add: () => send("OPENSKY_LIST_ADD"),
         check: (item, el) => send("OPENSKY_LIST_CHECK", { item, el }),
         edit: (item) => send("OPENSKY_LIST_EDIT", { item })
-      }, { alt: idx % 2 === 1 });
-      col.dataset.key = `${list.source}/${list.id}`;
+      }, {
+        alt: idx % 2 === 1,
+        reorder,
+        showUpcoming: true,
+        upcomingOpen: this.upcomingOpen.has(key),
+        onToggleUpcoming: () => {
+          if (this.upcomingOpen.has(key)) this.upcomingOpen.delete(key);
+          else this.upcomingOpen.add(key);
+          this.render();
+        }
+      });
+      col.dataset.key = key;
       cols.appendChild(col);
       const top = scroll.get(col.dataset.key);
       if (top) col.querySelector(".lc-items").scrollTop = top;

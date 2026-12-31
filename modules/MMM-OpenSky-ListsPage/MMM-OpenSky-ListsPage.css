@@ -29,6 +29,25 @@
 }
 .lp-title { display: inline-flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 800; color: #1f2937; }
 .lp-title svg { width: 26px; height: 26px; color: var(--os-accent); }
+.lp-head-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; }
+.lp-reorder, .lp-new {
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  background: #f3f4f6;
+  color: #374151;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lp-reorder svg, .lp-new svg { width: 19px; height: 19px; }
+.lp-reorder.is-on, .lp-new { background: var(--os-accent); color: #fff; }
 
 .lp-columns {
   flex: 1;

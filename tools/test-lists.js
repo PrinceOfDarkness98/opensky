@@ -133,6 +133,47 @@ const server = http.createServer((req, res) => {
   ok("22 HA: a refused token is explained", /refused the token/.test(await fails(() => hap.items(shopping))));
   haServer.close();
 
+  // ---- list order ----
+  const orig = [{ name: "Groceries", color: "blue" }, { name: "To-Do", color: "peach" }, { name: "Packing", color: "sage" }];
+  const reordered = lists.reorderArray(orig, ["Packing", "Unknown", "Groceries", "Packing"]);
+  ok("23 reorderArray keeps known lists, drops unknowns/dups, appends omitted", reordered.map((l) => l.name).join() === "Packing,Groceries,To-Do", reordered);
+  const SETTINGS = path.join(tmp, "opensky.json");
+  fs.writeFileSync(SETTINGS, JSON.stringify({ family: { name: "Test" }, lists: { lists: orig } }, null, 2));
+  const savedNames = lists.saveListOrder(["To-Do", "Packing", "Groceries"], SETTINGS);
+  const onDisk = JSON.parse(fs.readFileSync(SETTINGS, "utf8")).lists.lists.map((l) => l.name);
+  ok("24 saveListOrder writes opensky.json atomically with backup", savedNames.join() === "To-Do,Packing,Groceries" && onDisk.join() === "To-Do,Packing,Groceries" && fs.existsSync(`${SETTINGS}.bak`), onDisk);
+
+  // ---- scheduled & recurring tasks ----
+  const sched = { name: "Maintenance" };
+  const d1 = new Date(2027, 0, 31);   // 2027-01-31
+  await local.add(sched, "Change filter", { showOn: "2027-02-10" });
+  await local.add(sched, "Pay rent", { showOn: "2027-01-31", repeat: { every: "month", interval: 1 } });
+  let cur = await local.items(sched, d1), up = await local.upcoming(sched, d1);
+  ok("25 future-dated item stays in upcoming until its date", cur.map((x) => x.text).join() === "Pay rent" && up.map((x) => x.text).join() === "Change filter", { cur, up });
+  const d2 = new Date(2027, 1, 10);   // 2027-02-10
+  cur = await local.items(sched, d2);
+  ok("26 future-dated item appears on its date", cur.map((x) => x.text).join() === "Change filter,Pay rent", cur);
+  // checking off a monthly recurring task on Jan 31 clamps to Feb 28 and moves to upcoming
+  await local.check(sched, cur.find((x) => x.text === "Pay rent"), d1);
+  cur = await local.items(sched, d1); up = await local.upcoming(sched, d1);
+  const nextRent = up.find((x) => x.text === "Pay rent");
+  ok("27 checking off a recurring task advances showOn (with month-end clamping)", cur.length === 0 && nextRent && nextRent.showOn === "2027-02-28", { cur, up });
+  const d3 = new Date(2027, 1, 28);   // 2027-02-28
+  ok("28 recurring task reappears on its next date", (await local.items(sched, d3)).some((x) => x.text === "Pay rent"));
+  await local.edit(sched, nextRent, "Pay rent (auto)", { showOn: null, repeat: null });
+  cur = await local.items(sched, d1);
+  ok("29 editing can clear showOn and repeat", cur.length === 1 && cur[0].text === "Pay rent (auto)" && !cur[0].showOn && !cur[0].repeat, cur);
+  await local.add(sched, "Weekly trash", { repeat: { every: "week", interval: 2 } });
+  const wt = (await local.items(sched, d1)).find((x) => x.text === "Weekly trash");
+  await local.remove(sched, wt);
+  ok("30 delete removes a recurring task permanently", !(await local.items(sched, d1)).some((x) => x.text === "Weekly trash") && !(await local.upcoming(sched, d1)).some((x) => x.text === "Weekly trash"));
+
+  // ---- createList ----
+  const created = lists.createList({ name: "  Errands  ", color: "teal" }, SETTINGS);
+  const afterCreate = JSON.parse(fs.readFileSync(SETTINGS, "utf8")).lists.lists;
+  ok("31 createList appends new list atomically to opensky.json", created.name === "Errands" && created.color === "teal" && afterCreate[afterCreate.length - 1].name === "Errands", afterCreate);
+  ok("32 createList rejects blank and duplicate names (any case)", /list name/i.test(await fails(() => lists.createList({ name: "   " }, SETTINGS))) && /already exists/i.test(await fails(() => lists.createList({ name: "errands" }, SETTINGS))));
+
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`SUMMARY pass=${passed} fail=${failed}`);
 })().catch((e) => { console.log(`SUMMARY pass=${passed} fail=${failed + 1} (crashed: ${e.message})`); process.exit(1); });

@@ -15,6 +15,24 @@
 .lc-list.alt { --list-accent: var(--os-accent-mid); --list-tint: #fff7f3; --list-dark: #b4532f; }
 .lc-list-head { display: flex; align-items: center; gap: 10px; padding: 0 4px 10px; }
 .lc-list-title { font-size: 24px; font-weight: 800; color: var(--list-dark); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-order { margin-left: auto; display: inline-flex; gap: 6px; flex: 0 0 auto; }
+.lc-move {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .85);
+  color: var(--list-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .1);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lc-move svg { width: 20px; height: 20px; }
+.lc-move:disabled { opacity: .3; cursor: default; }
 .lc-badge {
   min-width: 30px;
   height: 30px;
@@ -97,3 +115,42 @@
 .lc-all-done { display: flex; align-items: center; gap: 8px; }
 .lc-all-done svg { width: 22px; height: 22px; color: var(--list-accent); opacity: .7; }
 .lc-empty.lc-list-error { color: #b4432f; font-size: 15px; line-height: 1.35; }
+.lc-repeat-ic { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 4px; color: var(--list-dark); opacity: .65; display: inline-flex; }
+.lc-repeat-ic svg { width: 18px; height: 18px; }
+.lc-upcoming { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(0, 0, 0, .12); }
+.lc-upcoming-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .65);
+  color: var(--list-dark);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lc-upcoming-toggle svg { width: 16px; height: 16px; transition: transform .2s ease; }
+.lc-upcoming-toggle.is-open svg { transform: rotate(180deg); }
+.lc-upcoming-body { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.lc-upcoming-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .55);
+  color: #4b5563;
+  font: inherit;
+  font-size: 17px;
+  text-align: left;
+  cursor: pointer;
+}
+.lc-upcoming-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-upcoming-meta { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: var(--list-dark); opacity: .8; }
+.lc-upcoming-meta svg { width: 14px; height: 14px; }

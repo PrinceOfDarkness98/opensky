@@ -49,6 +49,91 @@
   font-size: 22px;
 }
 .osl-input:focus { outline: none; border-color: var(--osl-accent); }
+
+/* Optional Details section (future date + repeat) */
+.osl-details-wrap { margin-top: 14px; }
+.osl-details-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: #f3f4f6;
+  color: #374151;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.osl-details-toggle svg { width: 18px; height: 18px; transition: transform .2s ease; }
+.osl-details-toggle.is-open svg { transform: rotate(180deg); }
+.osl-details {
+  margin-top: 12px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: #f9fafb;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.osl-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.osl-label { font-size: 17px; font-weight: 700; color: #374151; flex: 0 0 auto; }
+.osl-date-row { display: flex; align-items: center; gap: 8px; flex: 1; justify-content: flex-end; min-width: 0; }
+.osl-details .osp-field {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  color: #1f2937;
+  font-size: 17px;
+  font-weight: 600;
+  min-width: 190px;
+}
+.osl-clear {
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #e5e7eb;
+  color: #374151;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.osl-stepper { display: inline-flex; align-items: center; gap: 12px; }
+.osl-step {
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #1f2937;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+  cursor: pointer;
+}
+.osl-step:disabled { opacity: .35; cursor: default; }
+.osl-step-val { min-width: 32px; text-align: center; font-size: 20px; font-weight: 800; color: #1f2937; }
+.osl-color-section { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.osl-colors { display: flex; flex-wrap: wrap; gap: 12px; }
+.osl-color-chip {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c);
+  cursor: pointer;
+  transition: transform .12s ease;
+}
+.osl-color-chip.is-on { transform: scale(1.12); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--c); }
+
 .osl-error { margin-top: 10px; color: #b4432f; font-size: 17px; font-weight: 600; }
 .osl-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 .osl-btn {

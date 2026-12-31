@@ -148,6 +148,7 @@ Module.register("MMM-OpenSky-EventEditor", {
     const details = document.createElement("div");
     details.className = "event-details";
     details.appendChild(this.createDetailRow(this.getClockIcon(), this.formatEventDateTime(ev)));
+    if (ev.yearly || ev.recurringEvent) details.appendChild(this.createDetailRow(this.getRepeatIcon(), ev.yearly ? "Repeats yearly" : "Repeats"));
     if (ev.location) details.appendChild(this.createDetailRow(this.getPinIcon(), ev.location));
     if (ev.description) details.appendChild(this.createDetailRow(this.getDocIcon(), ev.description));
     details.appendChild(this.createDetailRow(this.getCalendarIcon(), ev.calendarName || "Calendar"));
@@ -321,6 +322,14 @@ Module.register("MMM-OpenSky-EventEditor", {
     allDay.checked = !!event.allDay;
     form.appendChild(allDayRow);
 
+    // Repeat yearly switch
+    const yearlyRow = document.createElement("label");
+    yearlyRow.className = "event-allday-row";
+    yearlyRow.innerHTML = `<span>Repeat yearly</span><input type="checkbox" id="event-yearly" class="event-switch">`;
+    const yearly = yearlyRow.querySelector("input");
+    yearly.checked = !!event.yearly;
+    form.appendChild(yearlyRow);
+
     const grid = document.createElement("div");
     grid.className = "event-datetime-grid";
     grid.appendChild(this.createFormGroup("Start Date", "date", "event-start-date", this.formatDate(event.startDate), true));
@@ -447,6 +456,7 @@ Module.register("MMM-OpenSky-EventEditor", {
     const val = (id) => document.getElementById(id)?.value?.trim() || "";
     const title = val("event-title");
     const allDay = document.getElementById("event-all-day")?.checked || false;
+    const yearly = document.getElementById("event-yearly")?.checked || false;
     const startDate = val("event-start-date");
     const endDate = val("event-end-date");
     const description = val("event-description");
@@ -456,7 +466,7 @@ Module.register("MMM-OpenSky-EventEditor", {
 
     if (allDay) {
       if (endDate < startDate) { this.showNotification("End date must be on or after the start date", "error"); return null; }
-      return { title, allDay: true, startDate, endDate, description };
+      return { title, allDay: true, yearly, startDate, endDate, description };
     }
 
     const startTime = val("event-start-time");
@@ -465,7 +475,7 @@ Module.register("MMM-OpenSky-EventEditor", {
     const start = new Date(`${startDate}T${startTime}`);
     const end = new Date(`${endDate}T${endTime}`);
     if (end <= start) { this.showNotification("End time must be after start time", "error"); return null; }
-    return { title, allDay: false, startDate: start.toISOString(), endDate: end.toISOString(), description };
+    return { title, allDay: false, yearly, startDate: start.toISOString(), endDate: end.toISOString(), description };
   },
 
   closeModal() {
@@ -563,6 +573,15 @@ Module.register("MMM-OpenSky-EventEditor", {
       <line x1="16" y1="2" x2="16" y2="6"></line>
       <line x1="8" y1="2" x2="8" y2="6"></line>
       <line x1="3" y1="10" x2="21" y2="10"></line>
+    </svg>`;
+  },
+
+  getRepeatIcon() {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 2l4 4-4 4"></path>
+      <path d="M3 11v-1a4 4 0 0 1 4-4h14"></path>
+      <path d="M7 22l-4-4 4-4"></path>
+      <path d="M21 13v1a4 4 0 0 1-4 4H3"></path>
     </svg>`;
   }
 });

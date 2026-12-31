@@ -244,6 +244,8 @@ def create_event(name):
     ev.add("summary", str(data["title"]).strip())
     ev.add("dtstamp", datetime.now(timezone.utc))
     set_times(ev, dtstart, dtend)
+    if data.get("yearly"):
+        ev.add("rrule", {"freq": "yearly"})
     if data.get("description"):
         ev.add("description", data["description"])
     cal.add_component(ev)

@@ -617,7 +617,17 @@
   function listsCard() {
     const L = S.lists, rows = el("div", { class: "rows" });
     const where = (l) => l.provider === "todoist" ? `Todoist${l.project && l.project !== l.name ? ` · project “${l.project}”` : ""}` : l.provider === "homeassistant" ? `Home Assistant · ${l.entity || "?"}` : "On this screen";
-    L.lists.forEach((l, i) => rows.append(row(hex(l.color || "blue"), l.name, where(l), () => editList(i))));
+    L.lists.forEach((l, i) => rows.append(
+      L.lists.length > 1
+        ? el("div", { class: "pagerow" },
+            el("button", { type: "button", class: "row-hit", onclick: () => editList(i) },
+              el("span", { class: "dot", style: `--c:${hex(l.color || "blue")}` }),
+              el("span", { class: "row-main" }, el("b", {}, l.name), el("small", {}, where(l)))),
+            el("span", { class: "order" },
+              el("button", { type: "button", class: "mini", "aria-label": "Up", disabled: i === 0, onclick: () => { L.lists.splice(i, 1); L.lists.splice(i - 1, 0, l); change(); render(); }, html: ICON.up }),
+              el("button", { type: "button", class: "mini", "aria-label": "Down", disabled: i === L.lists.length - 1, onclick: () => { L.lists.splice(i, 1); L.lists.splice(i + 1, 0, l); change(); render(); }, html: ICON.down })))
+        : row(hex(l.color || "blue"), l.name, where(l), () => editList(i))
+    ));
     if (!L.lists.length) rows.append(el("p", { class: "empty" }, "No lists yet."));
     const usesTodoist = L.lists.some((l) => l.provider === "todoist"), usesHA = L.lists.some((l) => l.provider === "homeassistant");
     return section("lists", "lists", "Lists", "Groceries, to-dos… the first three show on Home",

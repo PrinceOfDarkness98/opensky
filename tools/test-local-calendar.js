@@ -24,4 +24,14 @@ ok("9 not found → 404", (() => { try { L.remove("Home", { originalTitle: "Nope
 fs.writeFileSync(L.FILE, "{ broken");
 ok("10 damaged file → empty list, copy kept", L.mmEvents("Home").length === 0 && fs.readdirSync(path.dirname(L.FILE)).some((f) => f.includes("damaged")));
 ok("11 atomic write leaves no temp file", (L.create("Home", { title: "After repair", startDate: "2026-10-20T21:00:00Z", endDate: "2026-10-20T22:00:00Z" }), !fs.existsSync(`${L.FILE}.tmp`)));
+L.create("Home", { title: "Mom's Birthday", allDay: true, yearly: true, startDate: "2024-02-29", endDate: "2024-02-29" });
+const yEvs = L.mmEvents("Home", new Date(2026, 5, 1)).filter((e) => e.title === "Mom's Birthday");
+const years = yEvs.map((e) => new Date(+e.startDate).getFullYear());
+const feb28In2026 = yEvs.find((e) => new Date(+e.startDate).getFullYear() === 2026);
+ok("12 yearly event expands across years with leap-day clamping", years.join() === "2025,2026,2027,2028" && feb28In2026 && new Date(+feb28In2026.startDate).getDate() === 28 && feb28In2026.yearly === true, years);
+L.update("Home", { originalTitle: "Mom's Birthday", originalStart: new Date(+feb28In2026.startDate).toISOString() }, { title: "Mom's Birthday!", allDay: true, yearly: true, startDate: "2024-02-29", endDate: "2024-02-29" });
+ok("13 yearly event can be edited from any expanded occurrence", L.mmEvents("Home", new Date(2026, 5, 1)).some((e) => e.title === "Mom's Birthday!"));
+const occ2027 = L.mmEvents("Home", new Date(2026, 5, 1)).find((e) => e.title === "Mom's Birthday!" && new Date(+e.startDate).getFullYear() === 2027);
+L.remove("Home", { originalTitle: "Mom's Birthday!", originalStart: new Date(+occ2027.startDate).toISOString() });
+ok("14 yearly event can be deleted from any expanded occurrence", !L.mmEvents("Home", new Date(2026, 5, 1)).some((e) => e.title === "Mom's Birthday!"));
 console.log(`SUMMARY pass=${pass} fail=${fail}`);
